@@ -1,0 +1,12 @@
+services:
+  mcp:
+    build: .
+    ports:
+      - "3080:3080"
+    env_file:
+      - .env
+    volumes:
+      - mcp-data:/data
+    restart: unless-stopped
+volumes:
+  mcp-data:

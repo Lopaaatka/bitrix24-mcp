@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{APP_NAME}}</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="{{BRAND_SITE}}" target="_blank" rel="noopener">
+        <img class="mark" src="/assets/mark.svg" alt="{{BRAND_NAME}}">
+        <div>
+          <p class="wordmark">NSL<span>-</span>Marketing</p>
+          <h1>{{APP_NAME}}</h1>
+          <p class="sub" id="subtitle">ChatGPT, Claude и Cursor работают с CRM и задачами</p>
+        </div>
+      </a>
+      <div class="badge" id="planBadge">Тариф</div>
+    </div>
+
+    <div class="grid">
+      <div class="stack">
+        <section class="card">
+          <h2>Подключение к ИИ</h2>
+          <p class="muted">Скопируйте адрес MCP и добавьте его в ChatGPT, Claude, Cursor, Grok, Gemini, DeepSeek или Алису AI. Нейросеть видит сделки, лиды и задачи только в рамках ваших прав.</p>
+          <div class="row" style="margin-top:12px">
+            <input id="mcpUrl" type="text" readonly>
+            <button id="copyUrl" type="button">Копировать</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Токены доступа</h2>
+          <p class="muted">Токен нужен Cursor и другим клиентам без OAuth. Он показывается один раз и открывает портал от вашего имени.</p>
+          <div class="row" style="margin-top:12px">
+            <input id="tokenName" type="text" placeholder="Название, например Cursor">
+            <button id="createToken" type="button">Создать токен</button>
+          </div>
+          <div id="freshToken" class="notice hidden" style="margin-top:10px"></div>
+          <div id="tokenList" class="stack" style="margin-top:12px"></div>
+        </section>
+
+        <section class="card">
+          <h2>Как подключить ChatGPT, Claude и Cursor</h2>
+          <div class="tabs" id="guides"></div>
+          <div id="guideBody" class="muted"></div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card">
+          <h2>Тариф</h2>
+          <p class="muted" id="planText"></p>
+          <div class="price" id="price"></div>
+          <p class="muted">Free: лиды, сделки, контакты, компании, воронки и задачи. Pro открывает остальные модули портала. Подписку нейросети оплачивает пользователь у выбранного ИИ-сервиса.</p>
+          <button id="buyPro" type="button">Оформить Pro</button>
+        </section>
+
+        <section class="card" id="adminCard">
+          <h2>Настройки портала</h2>
+          <p class="muted">Администратор может отключить модули. Сотрудник всё равно увидит только то, что разрешено его правами.</p>
+          <label class="muted" style="display:flex;gap:8px;margin:10px 0">
+            <input id="requireConfirm" type="checkbox" checked>
+            Требовать подтверждение удаления
+          </label>
+          <div class="modules" id="modules"></div>
+          <button id="saveSettings" type="button" style="margin-top:12px">Сохранить</button>
+        </section>
+
+        <section class="card">
+          <h2>Поддержка NSL-Marketing</h2>
+          <p class="muted" id="support"></p>
+        </section>
+      </div>
+    </div>
+    <footer>NSL-Marketing · nsl-marketing.ru · Не передавайте токены третьим лицам.</footer>
+  </div>
+  <script src="/assets/app.js" data-session="{{SESSION}}"></script>
+</body>
+</html>

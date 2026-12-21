@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="650" viewBox="0 0 650 650">
+  <rect width="650" height="650" fill="#1f6f9a"/>
+  <rect x="78" y="78" width="494" height="494" rx="0" fill="#f4fbfe"/>
+  <circle cx="210" cy="250" r="54" fill="#2fc6f6"/>
+  <circle cx="440" cy="250" r="54" fill="#2067b0"/>
+  <circle cx="325" cy="410" r="54" fill="#9dcf00"/>
+  <path d="M250 278 L390 278" stroke="#1f6f9a" stroke-width="18" stroke-linecap="round"/>
+  <path d="M236 292 L300 372" stroke="#1f6f9a" stroke-width="18" stroke-linecap="round"/>
+  <path d="M414 292 L350 372" stroke="#1f6f9a" stroke-width="18" stroke-linecap="round"/>
+  <text x="325" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-size="54" font-weight="700" fill="#1f6f9a">MCP</text>
+</svg>

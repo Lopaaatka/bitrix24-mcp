@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Установка {{APP_NAME}}</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="https://api.bitrix24.tech/api/v1/"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand" style="margin-bottom:16px">
+      <img class="mark" src="/assets/mark.svg" alt="{{BRAND_NAME}}">
+      <div>
+        <p class="wordmark">NSL<span>-</span>Marketing</p>
+        <h1>Установка: {{APP_NAME}}</h1>
+        <p class="sub">Готовим MCP для ChatGPT, Claude, Cursor и других нейросетей</p>
+      </div>
+    </div>
+    <section class="card">
+      <p class="muted" id="status">Сохраняем настройки и подписываемся на события удаления и оплаты…</p>
+      <ol>
+        <li>Приложение сохраняет авторизацию на сервере NSL-Marketing.</li>
+        <li>Для портала создаётся отдельный адрес MCP.</li>
+        <li>После установки откроется страница подключения ChatGPT, Claude и Cursor.</li>
+      </ol>
+    </section>
+  </div>
+  <script src="/assets/install.js" data-session="{{SESSION}}"></script>
+</body>
+</html>
