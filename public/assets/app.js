@@ -93,15 +93,10 @@ async function load() {
   document.getElementById("subtitle").textContent = `${state.user.name || "Сотрудник"} · ${state.portal}`;
   document.getElementById("mcpUrl").value = state.mcpUrl;
   const badge = document.getElementById("planBadge");
-  badge.textContent = state.plan.plan === "pro" ? (state.plan.trial ? "Pro, пробный период" : "Pro") : "Free";
-  badge.classList.toggle("pro", state.plan.plan === "pro");
-  document.getElementById("planText").textContent = state.plan.plan === "pro"
-    ? `Доступно инструментов: ${state.tools.available}.`
-    : `Сейчас доступны базовые инструменты CRM и задач: ${state.tools.available}.`;
-  document.getElementById("price").textContent = `${state.price} ₽ / месяц`;
+  badge.textContent = "Маркетплейс";
+  badge.classList.add("pro");
+  document.getElementById("planText").textContent = `Доступно инструментов: ${state.tools.available}.`;
   document.getElementById("support").textContent = `${state.supportEmail} · ${state.supportPhone}. Ответ в рабочие дни. Сайт: nsl-marketing.ru.`;
-  document.getElementById("buyPro").disabled = !state.paymentsEnabled;
-  document.getElementById("buyPro").textContent = state.paymentsEnabled ? "Оформить Pro" : "Оплата Pro подключается разработчиком";
   renderTokens(state.tokens);
   const admin = document.getElementById("adminCard");
   if (!state.user.isAdmin) admin.classList.add("hidden");
@@ -142,11 +137,6 @@ document.getElementById("saveSettings").addEventListener("click", async () => {
   });
   await load();
 });
-document.getElementById("buyPro").addEventListener("click", async () => {
-  const payment = await api("/api/billing/checkout", { method: "POST", body: "{}" });
-  window.open(payment.confirmationUrl, "_blank");
-});
-
 renderGuides();
 load().catch((error) => {
   document.getElementById("subtitle").textContent = error.message;

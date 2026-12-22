@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { callAsUser } from "./bitrix.js";
-import { portalPlan } from "./billing.js";
 import { getPortal } from "./store.js";
 
 export type Plan = "free" | "pro";
@@ -99,6 +98,20 @@ function crmTools(entity: string, entityTypeId: number, plan: Plan): ToolDef[] {
       run: (args, ctx) => callAsUser(ctx.memberId, ctx.userId, "crm.item.delete", { entityTypeId, id: Number(args.id) }),
     },
   ];
+}
+
+export function calendarMeetingParams(args: Record<string, unknown>, mode: "add" | "update"): Record<string, unknown> {
+  const attendees = Array.isArray(args.attendees) ? args.attendees : undefined;
+  const wantsMeeting = args.isMeeting === true || Boolean(attendees?.length) || args.host !== undefined;
+  if (args.isMeeting === false && !wantsMeeting) {
+    return mode === "update" ? { is_meeting: "N" } : {};
+  }
+  if (!wantsMeeting) return {};
+  const params: Record<string, unknown> = { is_meeting: "Y" };
+  if (attendees) params.attendees = attendees;
+  if (args.host !== undefined) params.host = args.host;
+  if (mode === "add") params.meeting = { notify: true, reinvite: false, allow_invite: false, hide_guests: false };
+  return params;
 }
 
 function simple(
@@ -481,7 +494,7 @@ export const TOOLS: ToolDef[] = [
   simple(
     "calendar_event_add",
     "Создать событие",
-    "Создаёт событие календаря. Если section неизвестен, метод сам подберёт календарь.",
+    "Создаёт событие календаря. Если section неизвестен, метод сам подберёт календарь. Участники передаются в attendees как ID сотрудников. Если передан attendees или host, событие создаётся как встреча: Битрикс24 принимает участников только при флаге встречи. Обычное событие без участников флаг встречи не включает.",
     "calendar",
     "pro",
     "calendar.event.add",
@@ -492,7 +505,10 @@ export const TOOLS: ToolDef[] = [
       from: z.string(),
       to: z.string(),
       description: z.string().optional(),
-      attendees: z.array(z.number()).optional(),
+      attendees: z.array(z.number()).optional().describe("ID участников встречи. Если список передан, событие создаётся как встреча."),
+      isMeeting: z.boolean().optional().describe("Создать встречу. Включается сама, если переданы attendees или host."),
+      host: z.number().optional().describe("ID организатора встречи. Если не указан, организатором будет текущий пользователь."),
+      location: z.string().optional().describe("Место встречи"),
     },
     (args) => ({
       type: args.type,
@@ -501,19 +517,42 @@ export const TOOLS: ToolDef[] = [
       from: args.from,
       to: args.to,
       description: args.description,
-      attendees: args.attendees,
+      location: args.location,
       auto_detect_section: "Y",
+      ...calendarMeetingParams(args, "add"),
     }),
   ),
   simple(
     "calendar_event_update",
     "Обновить событие",
-    "Обновляет событие календаря.",
+    "Обновляет событие календаря. Чтобы изменить участников, передайте attendees: событие станет встречей. Если включить isMeeting и не передать attendees, Битрикс24 очистит список участников. isMeeting=false снимает признак встречи.",
     "calendar",
     "pro",
     "calendar.event.update",
-    { id, type: z.enum(["user", "group", "company_calendar"]), ownerId: z.number(), name: z.string().optional(), from: z.string().optional(), to: z.string().optional() },
-    (args) => ({ id: args.id, type: args.type, ownerId: args.ownerId, name: args.name, from: args.from, to: args.to }),
+    {
+      id,
+      type: z.enum(["user", "group", "company_calendar"]),
+      ownerId: z.number(),
+      name: z.string().optional(),
+      from: z.string().optional(),
+      to: z.string().optional(),
+      description: z.string().optional(),
+      attendees: z.array(z.number()).optional().describe("Новый список ID участников. Передавайте полный список."),
+      isMeeting: z.boolean().optional().describe("true — сделать встречей, false — снять признак встречи."),
+      host: z.number().optional().describe("ID организатора встречи"),
+      location: z.string().optional(),
+    },
+    (args) => ({
+      id: args.id,
+      type: args.type,
+      ownerId: args.ownerId,
+      name: args.name,
+      from: args.from,
+      to: args.to,
+      description: args.description,
+      location: args.location,
+      ...calendarMeetingParams(args, "update"),
+    }),
   ),
   simple(
     "calendar_event_delete",
@@ -826,16 +865,15 @@ TOOLS.push(
 export function listAvailableTools(memberId: string): ToolDef[] {
   const portal = getPortal(memberId);
   const disabled = new Set<string>(portal ? (JSON.parse(portal.disabled_modules) as string[]) : []);
-  const plan = portalPlan(memberId).plan;
-  return TOOLS.filter((tool) => (plan === "pro" || tool.plan === "free") && !disabled.has(tool.module));
+  return TOOLS.filter((tool) => !disabled.has(tool.module));
 }
 
 export async function runTool(name: string, args: Record<string, unknown>, ctx: ToolContext): Promise<unknown> {
   const tool = listAvailableTools(ctx.memberId).find((item) => item.name === name);
   if (!tool) {
     const known = TOOLS.find((item) => item.name === name);
-    if (known?.plan === "pro") {
-      throw new Error("Инструмент доступен на тарифе Pro. Продлите Pro в приложении на портале.");
+    if (known) {
+      throw new Error(`Инструмент ${name} отключён в настройках портала`);
     }
     throw new Error(`Инструмент ${name} недоступен`);
   }

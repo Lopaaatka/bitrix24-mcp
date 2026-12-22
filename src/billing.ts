@@ -8,17 +8,8 @@ export type Plan = "free" | "pro";
 export function portalPlan(memberId: string): { plan: Plan; trial: boolean; proUntil: number | null; reason: string } {
   const portal = getPortal(memberId);
   if (!portal) return { plan: "free", trial: false, proUntil: null, reason: "portal_missing" };
-  const ts = now();
-  if (portal.pro_until && portal.pro_until > ts) {
-    return { plan: "pro", trial: false, proUntil: portal.pro_until, reason: "paid" };
-  }
-  if (portal.trial_until && portal.trial_until > ts) {
-    return { plan: "pro", trial: true, proUntil: portal.trial_until, reason: "trial" };
-  }
-  if ((portal.status === "D" || portal.status === "T") && portal.payment_expired !== "Y") {
-    return { plan: "pro", trial: true, proUntil: null, reason: "market_trial" };
-  }
-  return { plan: "free", trial: false, proUntil: portal.pro_until, reason: "free" };
+  // В регионе Россия приложение доступно по подписке Маркетплейса. Отдельного тарифа Pro нет.
+  return { plan: "pro", trial: false, proUntil: null, reason: "marketplace" };
 }
 
 export function activatePro(memberId: string, days = 30): void {

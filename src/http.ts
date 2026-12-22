@@ -18,7 +18,7 @@ import {
   updatePortalBilling,
   upsertPortal,
 } from "./store.js";
-import { portalPlan, activatePro, createYookassaPayment, refreshYookassaPayment } from "./billing.js";
+import { portalPlan } from "./billing.js";
 import { createAccessToken, listAccessTokens, revokeAccessToken } from "./tokens.js";
 import { handleMcpRequest, unauthorized } from "./mcp.js";
 import {
@@ -149,6 +149,11 @@ export function createApp() {
 
   const serveApp = async (req: Request, res: Response, file: string) => {
     try {
+      // Bitrix24 returns the OAuth code to the handler URL from the app card, not to a query redirect_uri.
+      if (req.method === "GET" && req.query.code && req.query.state) {
+        await bitrixCallback(req, res);
+        return;
+      }
       let session = "";
       if (req.method === "POST") {
         session = (await bootstrapFromBitrix(req)).session;
@@ -185,8 +190,6 @@ export function createApp() {
       user: { id: user.user_id, name: user.name, isAdmin: Boolean(user.is_admin) },
       mcpUrl: `${config.publicUrl}/mcp/${portal.connection_id}`,
       plan,
-      price: config.proPriceRub,
-      trialDays: config.proTrialDays,
       disabledModules: JSON.parse(portal.disabled_modules),
       requireConfirm: Boolean(portal.require_confirm),
       tokens: listAccessTokens(session.member_id, session.user_id),
@@ -199,7 +202,6 @@ export function createApp() {
       supportEmail: config.supportEmail,
       supportPhone: config.supportPhone,
       brandSite: config.brandSite,
-      paymentsEnabled: Boolean(config.yookassaShopId && config.yookassaSecret),
     });
   });
 
@@ -260,18 +262,8 @@ export function createApp() {
     }
   });
 
-  app.post("/api/billing/checkout", async (req, res) => {
-    const session = sessionOf(req);
-    if (!session) {
-      res.status(401).json({ error: "Нет сессии" });
-      return;
-    }
-    try {
-      const payment = await createYookassaPayment(session.member_id, `${config.publicUrl}/app`);
-      res.json(payment);
-    } catch (error) {
-      res.status(400).json({ error: error instanceof Error ? error.message : "Оплата недоступна" });
-    }
+  app.post("/api/billing/checkout", (_req, res) => {
+    res.status(404).json({ error: "Отдельная оплата внутри приложения не используется" });
   });
 
   app.post("/hooks/bitrix", (req, res) => {
@@ -298,19 +290,12 @@ export function createApp() {
     res.json({ ok: true });
   });
 
-  app.post("/billing/yookassa", async (req, res) => {
-    const paymentId = String(req.body?.object?.id || "");
-    if (paymentId) await refreshYookassaPayment(paymentId);
-    res.json({ ok: true });
+  app.post("/billing/yookassa", (_req, res) => {
+    res.status(404).json({ error: "Отдельная оплата внутри приложения не используется" });
   });
 
-  app.post("/billing/confirm", (req, res) => {
-    if (!config.billingSecret || !safeEqual(String(req.body?.secret || ""), config.billingSecret)) {
-      res.status(403).json({ error: "forbidden" });
-      return;
-    }
-    activatePro(String(req.body?.memberId || ""), Number(req.body?.days || 30));
-    res.json({ ok: true });
+  app.post("/billing/confirm", (_req, res) => {
+    res.status(404).json({ error: "Отдельная оплата внутри приложения не используется" });
   });
 
   app.get("/.well-known/oauth-protected-resource", (_req, res) => res.json(protectedResourceMetadata()));

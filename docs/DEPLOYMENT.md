@@ -16,8 +16,8 @@
 | `BITRIX_CLIENT_ID` / `BITRIX_CLIENT_SECRET` | Ключи из карточки приложения |
 | `TOKEN_ENCRYPTION_KEY` | `openssl rand -hex 32`. После первых установок ключ менять нельзя |
 | `ONPREM_HOSTS` | Домены коробочных порталов через запятую |
-| `YOOKASSA_SHOP_ID` / `YOOKASSA_SECRET_KEY` | Необязательная оплата Pro |
-| `BILLING_SECRET` | Ручное подтверждение оплаты через `POST /billing/confirm` |
+| `YOOKASSA_SHOP_ID` / `YOOKASSA_SECRET_KEY` | Не используются: отдельной оплаты внутри приложения нет |
+| `BILLING_SECRET` | Не используется: доступ открывается установкой по подписке Маркетплейс |
 
 ## Адреса в кабинете разработчика
 
@@ -27,11 +27,10 @@
 - Ссылка на установочное приложение: `https://mcp.nsl-marketing.ru/install`
 - Путь для первоначальной установки совпадает с мастером установки
 - Обработчик событий, который приложение регистрирует само: `https://mcp.nsl-marketing.ru/hooks/bitrix`
-- Redirect URI для OAuth: `https://mcp.nsl-marketing.ru/oauth/bitrix/callback`
 - Лицензия: `https://mcp.nsl-marketing.ru/legal/eula`
 - Политика: `https://mcp.nsl-marketing.ru/legal/privacy`
 
-Redirect URI должен быть указан в настройках приложения. Битрикс24 сверяет его со своей стороны и не принимает адрес из query-параметра.
+Битрикс24 возвращает код OAuth на адрес обработчика из карточки, `https://mcp.nsl-marketing.ru/app`. Отдельное поле Redirect URI в кабинете не задаётся. Тот же код по-прежнему принимается и на `https://mcp.nsl-marketing.ru/oauth/bitrix/callback`.
 
 ## Docker
 

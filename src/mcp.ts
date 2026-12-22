@@ -48,7 +48,7 @@ export function createMcpServer(identity: McpIdentity): McpServer {
     "portal_capabilities",
     {
       title: "Доступные возможности",
-      description: "Какие модули и инструменты доступны текущему подключению с учётом тарифа и настроек портала.",
+      description: "Какие модули и инструменты доступны текущему подключению с учётом настроек портала.",
       inputSchema: {},
     },
     async () => {

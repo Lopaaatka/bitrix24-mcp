@@ -12,7 +12,7 @@ process.env.TOKEN_ENCRYPTION_KEY = "a".repeat(64);
 const { createApp } = await import("../src/http.ts");
 const { normalizeDomain, isCloudDomain } = await import("../src/domains.ts");
 const { encrypt, decrypt } = await import("../src/crypto.ts");
-const { TOOLS } = await import("../src/tools.ts");
+const { TOOLS, calendarMeetingParams } = await import("../src/tools.ts");
 
 test("облачный домен Битрикс24 распознаётся", () => {
   assert.equal(isCloudDomain("company.bitrix24.ru"), true);
@@ -25,12 +25,26 @@ test("шифрование токенов обратимо", () => {
   assert.equal(decrypt(encrypt(secret)), secret);
 });
 
-test("каталог инструментов покрывает бесплатный и Pro-контур", () => {
+test("каталог инструментов покрывает CRM, задачи и дополнительные модули", () => {
   const names = new Set(TOOLS.map((tool) => tool.name));
   for (const name of ["crm_deal_list", "task_add", "crm_funnel_list", "calendar_event_add", "note_document_get", "mail_message_list", "crm_productrow_list", "salescenter_payment_url"]) {
     assert.equal(names.has(name), true, name);
   }
   assert.equal(TOOLS.some((tool) => tool.name.includes("?")), false);
+});
+
+test("участники календаря включают флаг встречи", () => {
+  assert.deepEqual(calendarMeetingParams({}, "add"), {});
+  assert.deepEqual(calendarMeetingParams({ attendees: [7, 9] }, "add"), {
+    is_meeting: "Y",
+    attendees: [7, 9],
+    meeting: { notify: true, reinvite: false, allow_invite: false, hide_guests: false },
+  });
+  assert.deepEqual(calendarMeetingParams({ isMeeting: true }, "add").is_meeting, "Y");
+  assert.equal(calendarMeetingParams({ isMeeting: false, attendees: [7] }, "add").is_meeting, "Y");
+  assert.deepEqual(calendarMeetingParams({ name: "Планёрка" }, "update"), {});
+  assert.deepEqual(calendarMeetingParams({ attendees: [7] }, "update"), { is_meeting: "Y", attendees: [7] });
+  assert.deepEqual(calendarMeetingParams({ isMeeting: false }, "update"), { is_meeting: "N" });
 });
 
 test("демо-приложение отдаёт состояние, токен и отвечает MCP", async () => {
@@ -42,6 +56,10 @@ test("демо-приложение отдаёт состояние, токен 
   const port = typeof address === "object" && address ? address.port : 0;
   const base = `http://127.0.0.1:${port}`;
   try {
+    const oauthReturn = await fetch(`${base}/app?code=expired&state=missing`);
+    assert.equal(oauthReturn.status, 400);
+    assert.match(await oauthReturn.text(), /Сессия авторизации истекла/);
+
     const page = await fetch(`${base}/app`);
     assert.equal(page.status, 200);
     const html = await page.text();
@@ -51,6 +69,8 @@ test("демо-приложение отдаёт состояние, токен 
     const stateResponse = await fetch(`${base}/api/state`, { headers: { Authorization: `Bearer ${session}` } });
     const state = await stateResponse.json();
     assert.equal(state.portal, "demo.bitrix24.ru");
+    assert.equal(state.plan.reason, "marketplace");
+    assert.equal(state.tools.available, TOOLS.length);
     assert.match(state.mcpUrl, /\/mcp\//);
     const mcpUrl = `${base}/mcp/${String(state.mcpUrl).split("/mcp/")[1]}`;
 
